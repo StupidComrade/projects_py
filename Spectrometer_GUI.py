@@ -496,8 +496,11 @@ class App:
         # периодограмма 
         for widget in self.oscilloscope_per.winfo_children():
             widget.destroy()
-        f_max_analyze = 30e6  
-        mask = freq <= f_max_analyze
+        f_max_analyze = 10e6
+        f_min_analyze = 3e6  
+        mask1 = (freq <= (f_max_analyze))
+        mask2 = (freq <= f_min_analyze)
+        mask = np.logical_xor(mask1, mask2)
         freq_filtered = freq[mask]
         psd_filtered = self.fft_sum[mask]
 
@@ -528,7 +531,7 @@ class App:
 
 
     def search(self):    #check
-        if (self.status1['text'] != "Подключено") or (self.status['text'] != "Подключено"):
+        if (self.status1['text'] != "Подключено") and (self.status['text'] != "Подключено"):
             messagebox.showwarning("Предупреждение","Сначала подключите устройства")
         else:
             self.label_snmr_status.config(text="Идёт измерение")
@@ -683,9 +686,10 @@ class App:
             self.device.write(':SOUR{}:FUNC:SEQ:FILT INSE'.format(channel))
           #  self.device.write(':SOUR{}:VOLT:HIGH 5'.format(channel))
           #  self.device.write(':SOUR{}:VOLT:LOW -5'.format(channel))
-            self.device.write(':SOUR{}:VOLT {}'.format(channel,amplitude))
-          #  self.device.write(':SOUR{}:VOLT:HIGH 5'.format(channel))
-          #  self.device.write(':SOUR{}:VOLT:LOW -5'.format(channel))
+            self.device.write(':SOUR{}:VOLT {}'.format(channel,amplitude*2))
+            time.sleep(0.1)
+            self.device.write(':SOUR{}:VOLT:HIGH {}'.format(channel,amplitude))
+            self.device.write(':SOUR{}:VOLT:LOW -{}'.format(channel,amplitude))
             self.device.write(':SOUR{}:FUNC:SEQ:SRAT {}'.format(channel,samplerate))
             print(len(samplebytes))
             while ( self.device.query('*OPC?') != '1\n'):
